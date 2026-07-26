@@ -92,10 +92,25 @@ quotes = [
 ]
 
 abouttext = "I am Private First Class William L. Hudson. I respond to the words \"Alien\" or \"Aliens\"."
+privacy_policy_url = "https://github.com/darrenwatt/discordhudsonbot/blob/main/PRIVACY_POLICY.md"
 
 @client.event
 async def on_ready():
     logging.info('We have logged in as {0.user}'.format(client))
+
+@client.tree.command(name="hudson-privacy", description="Show the privacy policy for this bot.")
+async def hudson_privacy(interaction: discord.Interaction):
+    start_time = time.perf_counter()
+    await interaction.response.send_message(f"My privacy policy is here: {privacy_policy_url}")
+    MESSAGES_SENT.labels(trigger='slash_privacy').inc()
+    RESPONSE_TIME.labels(trigger='slash_privacy').observe(time.perf_counter() - start_time)
+
+@client.tree.command(name="hudson-help", description="Show information about this bot.")
+async def hudson_help(interaction: discord.Interaction):
+    start_time = time.perf_counter()
+    await interaction.response.send_message(abouttext)
+    MESSAGES_SENT.labels(trigger='slash_help').inc()
+    RESPONSE_TIME.labels(trigger='slash_help').observe(time.perf_counter() - start_time)
 
 @client.event
 async def on_message(message):
