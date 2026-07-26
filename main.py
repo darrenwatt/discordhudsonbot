@@ -121,15 +121,6 @@ async def on_message(message):
         MESSAGES_SENT.labels(trigger='hicks').inc()
         RESPONSE_TIME.labels(trigger='hicks').observe(time.perf_counter() - start_time)
 
-    if "hudson" in message.content.lower():
-        if message.author == client.user:
-            return
-        start_time = time.perf_counter()
-        logging.info(abouttext)
-        await message.channel.send(abouttext)
-        MESSAGES_SENT.labels(trigger='hudson').inc()
-        RESPONSE_TIME.labels(trigger='hudson').observe(time.perf_counter() - start_time)
-
     if "alien" in message.content.lower():
         start_time = time.perf_counter()
         quote = random.choice(quotes)
