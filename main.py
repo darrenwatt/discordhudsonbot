@@ -104,9 +104,9 @@ async def on_message(message):
 
     if client.user.mentioned_in(message):
         logging.info(message)
-        if "@everyone" in message.content:
-            logging.info("This was a call to everyone which I'll quietly ignore ...")
-        else: 
+        if "@everyone" in message.content or "@here" in message.content:
+            logging.info("This was a call to everyone or here which I'll quietly ignore ...")
+        else:
             start_time = time.perf_counter()
             logging.info(abouttext)
             await message.channel.send(abouttext)
