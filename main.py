@@ -138,19 +138,4 @@ async def on_message(message):
         MESSAGES_SENT.labels(trigger='alien').inc()
         RESPONSE_TIME.labels(trigger='alien').observe(time.perf_counter() - start_time)
 
-@client.tree.command(name="hudsonservercount", description="Show how many servers the bot is in.")
-async def hudsonservercount(interaction: discord.Interaction):
-    start_time = time.perf_counter()
-    await interaction.response.send_message(f"I'm in {len(client.guilds)} servers!")
-    MESSAGES_SENT.labels(trigger='hudsonservercount').inc()
-    RESPONSE_TIME.labels(trigger='hudsonservercount').observe(time.perf_counter() - start_time)
-
-@client.tree.command(name="hudsonserverlist", description="List the servers the bot is in.")
-async def hudsonserverlist(interaction: discord.Interaction):
-    start_time = time.perf_counter()
-    mylist = [str(g) for g in client.guilds]
-    await interaction.response.send_message(f"I'm in these servers: {mylist}")
-    MESSAGES_SENT.labels(trigger='hudsonserverlist').inc()
-    RESPONSE_TIME.labels(trigger='hudsonserverlist').observe(time.perf_counter() - start_time)
-
 client.run(token)
