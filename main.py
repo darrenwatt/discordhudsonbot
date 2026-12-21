@@ -1,11 +1,14 @@
-from typing import ContextManager
+import json
+import logging
+import os
+import random
+import re
+import time
+from pathlib import Path
+
 import discord
 from discord import app_commands
-import os
 from dotenv import load_dotenv
-import random
-import logging
-import time
 from prometheus_client import start_http_server, Counter, Histogram
 
 # logging to stdout
@@ -14,13 +17,33 @@ load_dotenv()
 
 # token stuff
 token = os.getenv('TOKEN')
-if token == None:
+if token is None:
     logging.critical("No TOKEN found in env")
-    exit()
+    exit(1)
+
+# character config: CHARACTER=hudson loads characters/hudson.json
+character_name = os.getenv('CHARACTER', 'hudson').lower()
+character_file = Path(__file__).parent / 'characters' / f'{character_name}.json'
+try:
+    character = json.loads(character_file.read_text(encoding='utf-8'))
+except (OSError, json.JSONDecodeError) as e:
+    logging.critical(f"Could not load character '{character_name}' from {character_file}: {e}")
+    exit(1)
+
+prefix = character['command_prefix']
+abouttext = character['about']
+privacy_policy_url = character['privacy_policy_url']
+triggers = character['triggers']
+# "words" match anywhere in a message (so "alien" also catches "aliens");
+# "whole_words" only match as a separate word (so "ai" won't fire on "said")
+for trigger in triggers:
+    trigger['patterns'] = [re.compile(rf'\b{re.escape(w)}\b', re.IGNORECASE) for w in trigger.get('whole_words', [])]
+logging.info(f"Loaded character {character['name']} with {sum(len(t['quotes']) for t in triggers)} quotes")
 
 # Prometheus metrics
-MESSAGES_SENT = Counter('hudson_bot_messages_sent_total', 'Total messages sent by the bot', ['trigger'])
-RESPONSE_TIME = Histogram('hudson_bot_response_time_seconds', 'Response time in seconds to process and answer a trigger', ['trigger'])
+metrics_prefix = character['metrics_prefix']
+MESSAGES_SENT = Counter(f'{metrics_prefix}_messages_sent_total', 'Total messages sent by the bot', ['trigger'])
+RESPONSE_TIME = Histogram(f'{metrics_prefix}_response_time_seconds', 'Response time in seconds to process and answer a trigger', ['trigger'])
 
 # Start Prometheus metrics server
 metrics_port = int(os.getenv('METRICS_PORT', os.getenv('PORT', '8000')))
@@ -30,7 +53,8 @@ try:
 except Exception as e:
     logging.error(f"Failed to start Prometheus metrics server: {e}")
 
-class HudsonBot(discord.Client):
+
+class CharacterBot(discord.Client):
     def __init__(self):
         intents = discord.Intents.default()
         intents.message_content = True
@@ -40,77 +64,32 @@ class HudsonBot(discord.Client):
     async def setup_hook(self):
         await self.tree.sync()
 
-client = HudsonBot()
 
-quotes = [
-    "This floor's freezing.",
-    "Whoooah! No shit? I'm impressed.",
-    "Hey Vasquez, have you ever been mistaken for a man?"
-    "Is this going to be a stand-up fight, Sir, or another bug-hunt?",
-    "Somebody said alien... she thought they said illegal alien and signed up.",
-    "Anytime. Anywhere.",
-    "How do I get out of this chicken-shit outfit?",
-    "I am ready, man. Ready to get it on. Check-it-out. I am the ultimate badass... state of the badass art. You do not want to fuck with me.",
-    "Independently targetting particle-beam phalanx. VWAP! Fry half a city with this puppy.",
-    "Don't  worry. Me and my squad of ultimate badasses will protect you. Check-it-out...",
-    "Hey, if you like that, you're gonna love this...",
-    "Hah! Stop your grinnin' and drop your linen! Found 'em.",
-    "You tell me. I only work here.",
-    "He's coming in. I feel safer already.",
-    "If they're within twenty klicks we'll read it out here, but so far... zip.",
-    "Yeah... but it's a dry heat.",
-    "What're we supposed to use, man? Harsh language?",
-    "Multiple signals. All round. Closing.",
-    "Let's get the fuck out of here!",
-    "We're getting juked! We're gonna die in here!",
-    "Jesus... Jesus... I don't believe it.",
-    "They must be like Gorman. Their signs are real low but they ain't dead!",
-    "Oh, God. Jesus. This ain't happening.",
-    "Look, man, let's just bug out and call it even, okay?",
-    "Maybe you haven't been keeping up on current events, but we just got out asses kicked, pal!",
-    "Well that's great! That's just fucking great, man. Now what the fuck are we supposed to do, man? We're in some real pretty shit now!",
-    "That's it, man. Game over, man. Game over! What the fuck are we gonna do now? What are we gonna do?",
-    "Man, we're not going to make it seventeen hours! Those things are going to come in here, just like they did before, man... they're going to come in here and get us, man, long before...",
-    "Aye-firmative. I'm on it.",
-    "Yeah, right, it runs from the processing station right into the sublevel here.",
-    "Hudson here. A and B sentries are in place and keyed. We're sealing the tunnel.",
-    "They must be wall to wall in there. Look  at those ammo counters go. It's a shooting gallery down there.",
-    "Oh, man. And I was gettin' short, too! Four more weeks and out. Now I'm gonna buy it on this fuckin' rock. It ain't half fair, man!",
-    "Oh, right! Right! With those things running around. No way.",
-    "Maybe we got 'em demoralized.",
-    "I say we grease this rat-fuck son of a bitch right now!",
-    "Fuuuck! He's dead. (to Burke) You're dogmeat, pal.",
-    "What do you mean, they cut the power? How could they cut the power, man? They're animals.",
-    "It's inside the complex.",
-    "No. No! It ain't you. They're inside. Inside the perimeter. They're in here.",
-    "This signal's weird...must be some interference or something. There's movement all over the place...",
-    "Movement! Signal's clean. Range twenty meters... Seventeen meters..... fifteen meters...",
-    "Twelve meters. Man, this is a big fucking signal. Ten meters.",
-    "Let's go! Let's go!",
-    "Hudson screams as floor panels lift under him, and clawed arms seize him lightning fast, dragging him down..."
+client = CharacterBot()
 
-]
 
-abouttext = "I am Private First Class William L. Hudson. I respond to the words \"Alien\" or \"Aliens\"."
-privacy_policy_url = "https://github.com/darrenwatt/discordhudsonbot/blob/main/PRIVACY_POLICY.md"
+async def respond(send, text, trigger):
+    start_time = time.perf_counter()
+    logging.info(text)
+    await send(text)
+    MESSAGES_SENT.labels(trigger=trigger).inc()
+    RESPONSE_TIME.labels(trigger=trigger).observe(time.perf_counter() - start_time)
+
 
 @client.event
 async def on_ready():
     logging.info('We have logged in as {0.user}'.format(client))
 
-@client.tree.command(name="hudson-privacy", description="Show the privacy policy for this bot.")
-async def hudson_privacy(interaction: discord.Interaction):
-    start_time = time.perf_counter()
-    await interaction.response.send_message(f"My privacy policy is here: {privacy_policy_url}")
-    MESSAGES_SENT.labels(trigger='slash_privacy').inc()
-    RESPONSE_TIME.labels(trigger='slash_privacy').observe(time.perf_counter() - start_time)
 
-@client.tree.command(name="hudson-help", description="Show information about this bot.")
-async def hudson_help(interaction: discord.Interaction):
-    start_time = time.perf_counter()
-    await interaction.response.send_message(abouttext)
-    MESSAGES_SENT.labels(trigger='slash_help').inc()
-    RESPONSE_TIME.labels(trigger='slash_help').observe(time.perf_counter() - start_time)
+@client.tree.command(name=f"{prefix}-privacy", description="Show the privacy policy for this bot.")
+async def privacy(interaction: discord.Interaction):
+    await respond(interaction.response.send_message, f"My privacy policy is here: {privacy_policy_url}", 'slash_privacy')
+
+
+@client.tree.command(name=f"{prefix}-help", description="Show information about this bot.")
+async def help_command(interaction: discord.Interaction):
+    await respond(interaction.response.send_message, abouttext, 'slash_help')
+
 
 @client.event
 async def on_message(message):
@@ -118,30 +97,16 @@ async def on_message(message):
         return
 
     if client.user.mentioned_in(message):
-        logging.info(message)
         if "@everyone" in message.content or "@here" in message.content:
             logging.info("This was a call to everyone or here which I'll quietly ignore ...")
         else:
-            start_time = time.perf_counter()
-            logging.info(abouttext)
-            await message.channel.send(abouttext)
-            MESSAGES_SENT.labels(trigger='mention').inc()
-            RESPONSE_TIME.labels(trigger='mention').observe(time.perf_counter() - start_time)
+            await respond(message.channel.send, abouttext, 'mention')
 
-    if "hicks" in message.content.lower():
-        start_time = time.perf_counter()
-        quote = "Hudson, Sir. He's Hicks."
-        logging.info(quote)
-        await message.channel.send(quote)
-        MESSAGES_SENT.labels(trigger='hicks').inc()
-        RESPONSE_TIME.labels(trigger='hicks').observe(time.perf_counter() - start_time)
+    content = message.content.lower()
+    for trigger in triggers:
+        if any(word in content for word in trigger.get('words', [])) or \
+                any(p.search(message.content) for p in trigger['patterns']):
+            await respond(message.channel.send, random.choice(trigger['quotes']), trigger['label'])
 
-    if "alien" in message.content.lower():
-        start_time = time.perf_counter()
-        quote = random.choice(quotes)
-        logging.info(quote)
-        await message.channel.send(quote)
-        MESSAGES_SENT.labels(trigger='alien').inc()
-        RESPONSE_TIME.labels(trigger='alien').observe(time.perf_counter() - start_time)
 
 client.run(token)
