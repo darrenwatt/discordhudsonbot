@@ -1,11 +1,14 @@
 # discordhudsonbot
-Hudson from Aliens
+Hudson, and now Bishop, from Aliens
 
-He says things from the film Aliens.
+They say things from the film Aliens.
 
-Add him to your Discord Server here: https://top.gg/bot/462282642801295360
+Add Hudson to your Discord Server here: https://top.gg/bot/462282642801295360
 
-Or using this link https://discord.com/oauth2/authorize?client_id=462282642801295360&permissions=3072&scope=bot
+Or using this link
+Hudson https://discord.com/oauth2/authorize?client_id=462282642801295360&permissions=3072&scope=bot
+Bishop https://discord.com/oauth2/authorize?client_id=1584672614280859648&permissions=3072&scope=bot
+
 
 ## Running
 
