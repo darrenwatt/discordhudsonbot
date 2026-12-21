@@ -2,6 +2,7 @@ import json
 import logging
 import os
 import random
+import re
 import time
 from pathlib import Path
 
@@ -33,6 +34,10 @@ prefix = character['command_prefix']
 abouttext = character['about']
 privacy_policy_url = character['privacy_policy_url']
 triggers = character['triggers']
+# "words" match anywhere in a message (so "alien" also catches "aliens");
+# "whole_words" only match as a separate word (so "ai" won't fire on "said")
+for trigger in triggers:
+    trigger['patterns'] = [re.compile(rf'\b{re.escape(w)}\b', re.IGNORECASE) for w in trigger.get('whole_words', [])]
 logging.info(f"Loaded character {character['name']} with {sum(len(t['quotes']) for t in triggers)} quotes")
 
 # Prometheus metrics
@@ -99,7 +104,8 @@ async def on_message(message):
 
     content = message.content.lower()
     for trigger in triggers:
-        if any(word in content for word in trigger['words']):
+        if any(word in content for word in trigger.get('words', [])) or \
+                any(p.search(message.content) for p in trigger['patterns']):
             await respond(message.channel.send, random.choice(trigger['quotes']), trigger['label'])
 
 

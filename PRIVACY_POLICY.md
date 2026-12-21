@@ -19,7 +19,7 @@ Both bots run on the same code and handle data in the same way, so this policy a
 * **What we process:** Each bot processes the content of messages sent in Discord channels where it has access.
 * **Why we process it:** This processing is done solely in-memory to detect specific keywords that trigger automated quote responses, and to notice when the bot is mentioned:
   * **Hudson:** `"alien"` (which also matches `"aliens"`) and `"hicks"`.
-  * **Bishop:** `"android"`, `"synthetic"`, `"artificial person"` and `"bishop"`.
+  * **Bishop:** `"android"`, `"synthetic"`, `"artificial person"`, `"bishop"` and `"AI"` (as a separate word only).
 * **Storage and Retention:** **No message content is ever written to disk, stored in databases, or logged.** All message contents are immediately discarded after the keyword check is completed.
 
 ### Logging

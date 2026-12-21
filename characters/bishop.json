@@ -2,19 +2,51 @@
   "name": "Bishop",
   "command_prefix": "bishop",
   "metrics_prefix": "bishop_bot",
-  "about": "I am Bishop, the executive officer of the Sulaco. I prefer the term \"artificial person\" myself. I respond to the words \"Android\", \"Synthetic\" or \"Bishop\".",
+  "about": "I am Bishop, the executive officer of the Sulaco. I prefer the term \"artificial person\" myself. I respond to the words \"Android\", \"Synthetic\", \"AI\" or \"Bishop\".",
   "privacy_policy_url": "https://github.com/darrenwatt/discordhudsonbot/blob/main/PRIVACY_POLICY.md",
   "triggers": [
     {
       "label": "android",
-      "words": ["android", "synthetic", "artificial person", "bishop"],
+      "words": [
+        "android",
+        "synthetic",
+        "artificial person",
+        "bishop"
+      ],
       "quotes": [
-        "I prefer the term \"artificial person\" myself.",
-        "It is impossible for me to harm or by omission of action, allow to be harmed, a human being.",
-        "I'm the only one qualified to remote-pilot the ship anyway.",
+        "I prefer the term \"artificial person\" myself. Is there a problem?",
+        "I'm shocked. Was it an older model?",
+        "Well, that explains it… It is impossible for me to harm or, by omission of action, allow to be harmed, a human being.",
+        "Are you sure you don't want some?",
+        "I'm gonna be in the med-lab. Check on Gorman, continue my analysis.",
+        "That's it. Emergency venting.",
+        "With a blast radius of 30 kilometers, equal to about... 40 megatons.",
+        "Vasquez, close the shutters.",
+        "I'm sorry, the crash caused too much damage. An overload is inevitable at this point.",
+        "No, I checked. The hardware in between here and there was damaged. We can't align the dish.",
+        "I'll go. I mean, I'm the only one qualified to remote pilot the ship anyway.",
         "Believe me, I'd prefer not to. I may be synthetic, but I'm not stupid.",
         "Not bad for a human.",
-        "I could be reworked, but I'll never be top of the line again. I'd rather be nothing."
+        "It was with us all the way.",
+        "I could be reworked, but I'll never be top of the line again. I'd rather be nothing.",
+        "I'm here to help you.",
+        "Do you know who I am?",
+        "No. I'm not the Bishop Android. I designed it. I'm very human.",
+        "We want to kill it and take you home.",
+        "You're wrong. We want to help.",
+        "We can't allow it to live. Everything we know would be in jeopardy.",
+        "Ripley, time is important. Let us deal with the malignancy.",
+        "We've got a surgical base set up on the rescue ship. Come with me.",
+        "And then it's over. You still can have a life. Children. And most important, you'll know it's dead. Let me help you.",
+        "You have to trust me.",
+        "What's this going to achieve?",
+        "It was a mistake! There was no need for any of it!",
+        "Ripley, think of all we can learn from it! It's the chance of a lifetime!",
+        "You must let me have it! It's a magnificent specimen!",
+        "We're going to take that out of you...",
+      ],
+      "whole_words": [
+        "ai"
       ]
     }
   ]
